@@ -7,13 +7,14 @@ class BasicBlock(on.Module):
 
     def __init__(self, Ci, Co, stride=1):
         super().__init__()
+        self.scheme="lattigo"
         self.conv1 = on.Conv2d(Ci, Co, kernel_size=3, stride=stride, padding=1, bias=False)
         self.bn1   = on.BatchNorm2d(Co)
-        self.act1  = on.ReLU()
+        self.act1  = on._make_relu(self.scheme)
 
         self.conv2 = on.Conv2d(Co, Co, kernel_size=3, stride=1, padding=1, bias=False)
         self.bn2   = on.BatchNorm2d(Co)
-        self.act2  = on.ReLU()
+        self.act2  = on._make_relu(self.scheme)
        
         self.add = on.Add()
         self.shortcut = nn.Sequential()
@@ -64,12 +65,13 @@ class Bottleneck(on.Module):
 class ResNet(on.Module):
     def __init__(self, dataset, block, num_blocks, num_chans, conv1_params, num_classes):
         super().__init__()
+        self.scheme="lattigo"
         self.in_chans = num_chans[0]
         self.last_chans = num_chans[-1]
 
         self.conv1 = on.Conv2d(3, self.in_chans, **conv1_params, bias=False)
         self.bn1 = on.BatchNorm2d(self.in_chans)
-        self.act = on.ReLU()
+        self.act = on._make_relu(self.scheme)
 
         self.pool = nn.Identity()
         if dataset == 'imagenet': # for imagenet we must also downsample
@@ -106,7 +108,8 @@ class ResNet(on.Module):
 ################################
 # CIFAR-10 / CIFAR-100 ResNets #
 ################################
-
+def _make_relu(scheme):
+    return on.newReLU() if scheme == "easyfhe" else on.ReLU()
 def ResNet20(dataset='cifar10'):
     conv1_params, num_classes = get_resnet_config(dataset)
     return ResNet(dataset, BasicBlock, [3,3,3], [16,32,64], conv1_params, num_classes)
