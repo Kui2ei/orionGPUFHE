@@ -52,8 +52,9 @@ class Scheme:
         self.backend = None
         self.traced = None
 
-    def init_scheme(self, config: Union[str, Dict[str, Any]]):
+    def init_scheme(self, config: Union[str, Dict[str, Any]], crypto_context=None):
         """Initializes the scheme."""
+        self.crypto_context = crypto_context
         if isinstance(config, str):
             try:
                 with open(config, "r") as f:
@@ -64,7 +65,7 @@ class Scheme:
             raise TypeError("Config must be a file path (str) or a dictionary.")
         
         self.params = parameters.NewParameters(config)
-        self.backend = self.setup_backend(self.params)
+        self.backend = self.setup_backend(self.params,crypto_context)
         
         self.keygen = key_generator.NewKeyGenerator(self)
         self.encoder = encoder.NewEncoder(self)
@@ -86,15 +87,15 @@ class Scheme:
     def __str__(self):
         return str(self.params)
         
-    def setup_backend(self, params):
+    def setup_backend(self, params, crypto_context):
         backend = params.get_backend()
         if backend == "lattigo":
             py_lattigo = lgo.LattigoLibrary()
             py_lattigo.setup_bindings(params)
             return py_lattigo
         elif backend == "easyfhe":
-            import torch.fhe as fhe
-            return fhe
+            from orion.backend.easyfhe import easyfhe_backend
+            return easyfhe_backend.EasyFHEBackend(params, crypto_context)
         elif backend in ("heaan"):
             raise ValueError(f"Backend {backend} not yet supported.")
         else:
