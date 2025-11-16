@@ -92,7 +92,10 @@ class Scheme:
             py_lattigo = lgo.LattigoLibrary()
             py_lattigo.setup_bindings(params)
             return py_lattigo
-        elif backend in ("heaan", "openfhe"):
+        elif backend == "easyfhe":
+            import torch.fhe as fhe
+            return fhe
+        elif backend in ("heaan"):
             raise ValueError(f"Backend {backend} not yet supported.")
         else:
             raise ValueError(
