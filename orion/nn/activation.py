@@ -6,9 +6,9 @@ import torch.nn.functional as F
 import numpy as np
 
 from orion.nn.module import Module, timer
-from orion.nn.operations import Mult
-
-
+from orion.nn.operations import Mult,Add
+from orion.backend.python.tensors import CipherTensor
+import examples.utils.approx as approx
 class Activation(Module):
     def __init__(self, coeffs):
         super().__init__()
@@ -286,3 +286,65 @@ class ReLU(Module):
         x = self.mult2(x, self.sign(x))
         x *= self.postscale # integer mult, no level consumed
         return x
+    
+class _Relu(Module):
+    def __init__(self, degree: int = 119,scale: int =1):
+        super().__init__()
+        self.degree = 115
+        self.depth = 9
+        self.scale=scale
+
+    def set_scale(self, scale: int):
+        self.scale = scale
+
+    def set_depth(self):
+        self.depth =9
+
+    def fit(self):
+        self.set_depth()
+
+    @timer
+    def forward(self, x):
+        if not self.he_mode:
+            return torch.nn.functional.relu(x)
+        def relu_fn(z):
+            return 0 if z < 0 else  z
+        ctxs = []
+        for ctxt in x.ids:
+            result = approx.eval_chebyshev_function(
+                relu_fn, ctxt, -1, 1, self.degree, self.scheme.crypto_context
+            )
+            ctxs.append(result)
+        return CipherTensor(self.scheme, ctxs, x.shape, x.on_shape)
+
+class newReLU(Module):
+    def __init__(self):
+        super().__init__()
+        self.add1 = Add()
+        self.prescale = 1.0
+        self.postscale = 1.0
+        self.relu= _Relu() 
+
+
+    def fit(self):
+        self.input_min = self.add1.input_min 
+        self.input_max = self.add1.input_max
+        absmax = max(abs(self.input_min), abs(self.input_max))* 3
+        if absmax > 1:
+            self.postscale = float(math.ceil(absmax))
+            self.prescale = 1.0 / self.postscale
+        else:
+            self.postscale = 1.0
+            self.prescale = 1.0
+        self.relu.set_scale(1)
+
+    @timer
+    def forward(self, x):
+        if not self.he_mode:
+            res=self.add1(x,0)
+            res= self.relu(x)
+            return res
+        x = x * self.prescale
+        x = self.relu(x)
+        res= x * self.postscale
+        return res
