@@ -48,7 +48,7 @@ scheme = orion.init_scheme(os.path.expanduser("~/myorion/orion/configs/easyres.y
 trainloader, testloader = get_cifar_datasets(data_dir=os.path.expanduser("~/Orion-GPUFHE/data"), batch_size=1)
 data_iter = iter(testloader)
 WEIGHTS_PATH = os.path.expanduser("~/myorion/orion/examples/resnet20_cifar10_weights.pth")
-net = models.ResNet20()
+net = models.myResNet20()
 print(f"Loading trained weights from: {WEIGHTS_PATH}")
 if cryptoContext.device == "cpu":
     state_dict = torch.load(WEIGHTS_PATH, map_location=torch.device('cpu'))
@@ -58,8 +58,12 @@ else:
     state_dict = torch.load(WEIGHTS_PATH)
     net.load_state_dict(state_dict)
     print("Weights loaded successfully onto GPU.")
+num_samples = 50
 cifar10_classes = ('plane', 'car', 'bird', 'cat', 'deer',
                    'dog', 'frog', 'horse', 'ship', 'truck')
+correct_fhe = 0
+correct_plain = 0
+correct_match = 0
 first_img, true_label = next(data_iter)
 inp = first_img 
 
@@ -77,8 +81,7 @@ net.he()
 output=net(vec_ctxt)
 out_fhe_conv_dec=output.decrypt()[0]
 out_fhe_conv_dec_flat = out_fhe_conv_dec.flatten()
-print(out_fhe_conv_dec_flat[:10])
-print(conv_outlink1_flat[:10])
+
 print("Label Prediction:")
 
 predicted_label_fhe = torch.argmax(out_fhe_conv_dec_flat).item()
@@ -96,3 +99,42 @@ if predicted_label_fhe == predicted_label_clear:
 else:
     print("FHE Prediction is INCORRECT.")
 print("-" * 50)
+
+for i in range(num_samples):
+    first_img, true_label = next(data_iter)
+    inp = first_img 
+    vec_ptxt = orion.encode(inp)
+    in_ct= orion.encrypt(vec_ptxt)
+    net.eval()
+    conv_out_link1 = net(inp)
+    conv_outlink1_flat = conv_out_link1.flatten()
+    net.he()
+    output=net(in_ct)
+    out_fhe_conv_dec=output.decrypt()[0]
+    out_fhe_conv_dec_flat = out_fhe_conv_dec.flatten()
+
+    print("Label Prediction:")
+
+    predicted_label_fhe = torch.argmax(out_fhe_conv_dec_flat).item()
+
+    predicted_label_clear = torch.argmax(conv_outlink1_flat).item()
+
+    true_label_val = true_label.item()
+
+    print(f"True Label:      {true_label_val} ({cifar10_classes[true_label_val]})")
+    print(f"Plaintext Pred:  {predicted_label_clear} ({cifar10_classes[predicted_label_clear]})")
+    print(f"FHE Pred:        {predicted_label_fhe} ({cifar10_classes[predicted_label_fhe]})")
+
+    if predicted_label_fhe == true_label_val:
+        correct_fhe += 1
+        print("FHE Prediction is CORRECT!")
+    else:
+        print("FHE Prediction is INCORRECT.")
+    if predicted_label_clear== true_label_val:
+        correct_plain += 1
+    if predicted_label_clear== predicted_label_fhe:
+        correct_match += 1
+    print("-" * 50)
+print(f"FHE Accuracy on {num_samples} samples:    {correct_fhe}/{num_samples}")
+print(f"Plaintext Accuracy on {num_samples} samples:    {correct_plain}/{num_samples}")
+print(f"FHE and Plaintext Prediction Match on {num_samples} samples:    {correct_match}/{num_samples}")
