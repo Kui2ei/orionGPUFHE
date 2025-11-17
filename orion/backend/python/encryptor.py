@@ -27,7 +27,10 @@ class NewEncryptor:
         for ctxt in ciphertensor.ids:
             plaintext_id = self.backend.Decrypt(ctxt)
             plaintext_ids.append(plaintext_id)
-
-        return PlainTensor(
-           self.scheme,  plaintext_ids, ciphertensor.shape, ciphertensor.on_shape
-        )
+        backend_name = self.scheme.params.get_backend()
+        if backend_name == "lattigo":
+            return PlainTensor(
+            self.scheme,  plaintext_ids, ciphertensor.shape, ciphertensor.on_shape
+            )
+        else:
+            return plaintext_ids
