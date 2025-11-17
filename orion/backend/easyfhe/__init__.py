@@ -2,9 +2,10 @@ import torch.fhe as fhe
 import numpy as np
 import torch
 class EasyFHEBackend:
-    def __init__(self, scheme, params):
+    def __init__(self, scheme, params,crypto_context):
+        self.scheme = scheme
         self.params = params
-        self.crypto_context = scheme.crypto_context
+        self.crypto_context = crypto_context or scheme.crypto_context
         self.openfhe_context = self.crypto_context.openfhe_context
 
     def NewEvaluator(self):
@@ -135,7 +136,7 @@ class EasyFHEBackend:
         return self
 
     def Encrypt(self, plaintext_id):
-        test_pk=self.crypto_context.test_pk
+        test_pk=self.openfhe_context.publicKey.GetKeyValue()
         pk0_np = test_pk[0]
         pk1_np = test_pk[1]
         pk0_np = np.array(pk0_np, dtype=np.uint64)
@@ -162,7 +163,7 @@ class EasyFHEBackend:
         num_slots = 2**15
         return fhe.homo_ops.encode(to_encode, "name", 0, num_slots, False, self.crypto_context)
 
-    def Decode(self):
+    def Decode(self,ptx):
         return self
     
     def GetModuliChain(self):
@@ -374,3 +375,12 @@ class EasyFHEBackend:
 
     def RemovePlaintextDiagonals(self, transform_id):
         return self
+    
+    def NewKeyGenerator(self):
+        return self
+    
+    def DeleteBootstrappers(self):
+        return self 
+    
+    def DeleteScheme(self):
+        return self 
