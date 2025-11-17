@@ -69,9 +69,10 @@ class LinearTransform(Module):
         # Hybrid method's output rotations
         slots = self.scheme.params.get_slots()
         for i in range(1, self.output_rotations+1):
-            out += out.roll(slots // (2**i))
+            a= out.roll(slots // (2**i))
+            out= out + a
 
-        out += self.on_bias_ptxt
+        out = out+self.on_bias_ptxt
         return out
 
 
