@@ -8,7 +8,7 @@ import numpy as np
 from orion.nn.module import Module, timer
 from orion.nn.operations import Mult,Add
 from orion.backend.python.tensors import CipherTensor
-import examples.utils.approx as approx
+
 class Activation(Module):
     def __init__(self, coeffs):
         super().__init__()
@@ -310,6 +310,7 @@ class _Relu(Module):
         def relu_fn(z):
             return 0 if z < 0 else  z
         ctxs = []
+        import examples.utils.approx as approx
         for ctxt in x.ids:
             result = approx.eval_chebyshev_function(
                 relu_fn, ctxt, -1, 1, self.degree, self.scheme.crypto_context
