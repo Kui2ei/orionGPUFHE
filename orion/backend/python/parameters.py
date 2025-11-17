@@ -12,6 +12,7 @@ class CKKSParameters:
     h: int = 192
     ringtype: str = "standard"
     boot_logp: List[int] = field(default=None)
+    logslots: int = 12
 
     def __post_init__(self):
         if self.logq and self.logp and len(self.logp) > len(self.logq):
@@ -30,11 +31,11 @@ class CKKSParameters:
 
         self.logscale = self.logscale or self.logq[-1]
         self.boot_logp = self.boot_logp or self.logp
-        self.logslots = (
-            self.logn-1 if self.ringtype.lower() == "standard" 
-            else self.logn
-        )
-
+        # self.logslots = (
+        #     self.logn-1 if self.ringtype.lower() == "standard" 
+        #     else self.logn
+        # )
+        self.logslots = self.logslots
     def __str__(self):
         if self.ringtype.lower() == "standard":
             ring_type_display = "Standard"

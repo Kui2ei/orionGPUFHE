@@ -7,7 +7,7 @@ ckks_params:
   LogScale: 40
   H: 192
   RingType: standard
-
+  logslots: 15
 boot_params:
   LogP: [61, 61, 61, 61, 61, 61, 61, 61]
 
