@@ -71,7 +71,7 @@ def timer(func):
         if not self.he_mode:
             return func(self, *args, **kwargs)
             
-        debug_enabled = self.scheme.params.get_debug_status()
+        debug_enabled = False
         if debug_enabled:
             layer_name = getattr(self, "name", self.__class__.__name__)
             print(f"\n{layer_name}:")
