@@ -12,12 +12,12 @@ import torch
 from orion.core.utils import (get_cifar_datasets)
 
 maxLevelsRemaining = 15
-logBsSlots_list = [15,14]
+logBsSlots_list = [15]
 logN = 16
 dnum = 1
 dcrtBits = 59
 firstMod = 60
-levelBudget_list = [[5,5],[5,5]]
+levelBudget_list = [[5,5]]
 rescaleTech = "FLEXIBLEAUTO"  # "FLEXIBLEAUTO"  "FIXEDMANUAL"  "FIXEDAUTO"
 path = os.environ["DATA_DIR"]
 secretKeyDist = "SPARSE_TERNARY"  # "SPARSE_TERNARY"  "UNIFORM_TERNARY"
@@ -47,8 +47,17 @@ torch.manual_seed(42)
 scheme = orion.init_scheme(os.path.expanduser("~/myorion/orion/configs/easyres.yml"), cryptoContext)
 trainloader, testloader = get_cifar_datasets(data_dir=os.path.expanduser("~/Orion-GPUFHE/data"), batch_size=1)
 data_iter = iter(testloader)
-net = models.myResNet20()
-
+WEIGHTS_PATH = os.path.expanduser("~/myorion/orion/examples/resnet20_cifar10_weights.pth")
+net = models.ResNet20()
+print(f"Loading trained weights from: {WEIGHTS_PATH}")
+if cryptoContext.device == "cpu":
+    state_dict = torch.load(WEIGHTS_PATH, map_location=torch.device('cpu'))
+    net.load_state_dict(state_dict)
+    print("Weights loaded successfully onto CPU.")
+else:
+    state_dict = torch.load(WEIGHTS_PATH)
+    net.load_state_dict(state_dict)
+    print("Weights loaded successfully onto GPU.")
 cifar10_classes = ('plane', 'car', 'bird', 'cat', 'deer',
                    'dog', 'frog', 'horse', 'ship', 'truck')
 first_img, true_label = next(data_iter)
@@ -68,7 +77,8 @@ net.he()
 output=net(vec_ctxt)
 out_fhe_conv_dec=output.decrypt()[0]
 out_fhe_conv_dec_flat = out_fhe_conv_dec.flatten()
-
+print(out_fhe_conv_dec_flat[:10])
+print(conv_outlink1_flat[:10])
 print("Label Prediction:")
 
 predicted_label_fhe = torch.argmax(out_fhe_conv_dec_flat).item()
