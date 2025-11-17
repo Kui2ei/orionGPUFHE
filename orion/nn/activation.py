@@ -1,5 +1,9 @@
 import math 
-
+import sys, os
+sys.path.insert(0, os.path.expanduser("~/PNP/GPU-FHE"))
+sys.path.append("/".join(os.getcwd().split("/")[:-1]))
+sys.path.append("/".join(os.getcwd().split("/")[:-2]))
+sys.path.append("/".join(os.getcwd().split("/")[:-3]))
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
