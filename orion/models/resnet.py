@@ -10,11 +10,11 @@ class BasicBlock(on.Module):
         self.scheme="lattigo"
         self.conv1 = on.Conv2d(Ci, Co, kernel_size=3, stride=stride, padding=1, bias=False)
         self.bn1   = on.BatchNorm2d(Co)
-        self.act1  = on._make_relu(self.scheme)
+        self.act1  = _make_relu(self.scheme)
 
         self.conv2 = on.Conv2d(Co, Co, kernel_size=3, stride=1, padding=1, bias=False)
         self.bn2   = on.BatchNorm2d(Co)
-        self.act2  = on._make_relu(self.scheme)
+        self.act2  = _make_relu(self.scheme)
        
         self.add = on.Add()
         self.shortcut = nn.Sequential()
@@ -71,7 +71,7 @@ class ResNet(on.Module):
 
         self.conv1 = on.Conv2d(3, self.in_chans, **conv1_params, bias=False)
         self.bn1 = on.BatchNorm2d(self.in_chans)
-        self.act = on._make_relu(self.scheme)
+        self.act = _make_relu(self.scheme)
 
         self.pool = nn.Identity()
         if dataset == 'imagenet': # for imagenet we must also downsample
