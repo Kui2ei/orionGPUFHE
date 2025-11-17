@@ -145,43 +145,63 @@ class NewEvaluator:
         return all_diagonals, on_bias, output_rotations
 
     def evaluate_transforms(self, linear_layer, in_ctensor):
-        layer_name = linear_layer.name
-        out_shape = linear_layer.output_shape
-        fhe_out_shape = linear_layer.fhe_output_shape 
+        backend_name = self.scheme.params.get_backend()
+        if backend_name == "lattigo":
+            layer_name = linear_layer.name
+            out_shape = linear_layer.output_shape
+            fhe_out_shape = linear_layer.fhe_output_shape 
 
-        # Order-preserving flatten that can be mapped back to 
-        # (row, col) format in backend via len(in_ctensor.ids)
-        transform_ids = np.array(list(linear_layer.transform_ids.values()))
-        cols = len(in_ctensor)
-        rows = len(transform_ids) // cols
+            # Order-preserving flatten that can be mapped back to 
+            # (row, col) format in backend via len(in_ctensor.ids)
+            transform_ids = np.array(list(linear_layer.transform_ids.values()))
+            cols = len(in_ctensor)
+            rows = len(transform_ids) // cols
 
-        # Now we can perform a blocked linear transform
-        transform_ids = transform_ids.reshape(rows, cols)
-        cts_out = []
-        for i in range(rows):
-            ct_out = None
-            for j in range(cols):
-                t_id = transform_ids[i][j]
+            # Now we can perform a blocked linear transform
+            transform_ids = transform_ids.reshape(rows, cols)
+            cts_out = []
+            for i in range(rows):
+                ct_out = None
+                for j in range(cols):
+                    t_id = transform_ids[i][j]
 
-                if self.io_mode != "none":
-                    self.load_rotation_keys(t_id)
-                    self.load_plaintext_diagonals(layer_name, i, j, t_id)
+                    if self.io_mode != "none":
+                        self.load_rotation_keys(t_id)
+                        self.load_plaintext_diagonals(layer_name, i, j, t_id)
 
-                res = self.backend.EvaluateLinearTransform(t_id, in_ctensor.ids[j]) 
-                ct = CipherTensor(self.scheme, res, out_shape, fhe_out_shape)
+                    res = self.backend.EvaluateLinearTransform(t_id, in_ctensor.ids[j]) 
+                    ct = CipherTensor(self.scheme, res, out_shape, fhe_out_shape)
 
-                # Accumulate results across a row of blocks
-                ct_out = ct if j == 0 else ct_out + ct
-                    
-                if self.io_mode != "none":
-                    self.remove_rotation_keys()
-                    self.remove_plaintext_diagonals(t_id)
-            
-            # We know the output of this accumulation will just be one ciphertext
-            ct_out_rescaled = self.evaluator.rescale(ct_out.ids[0], in_place=False)
-            cts_out.append(ct_out_rescaled)
+                    # Accumulate results across a row of blocks
+                    ct_out = ct if j == 0 else ct_out + ct
+                        
+                    if self.io_mode != "none":
+                        self.remove_rotation_keys()
+                        self.remove_plaintext_diagonals(t_id)
+                
+                # We know the output of this accumulation will just be one ciphertext
+                ct_out_rescaled = self.evaluator.rescale(ct_out.ids[0], in_place=False)
+                cts_out.append(ct_out_rescaled)
 
-        return CipherTensor(self.scheme, cts_out, out_shape, fhe_out_shape)
+            return CipherTensor(self.scheme, cts_out, out_shape, fhe_out_shape)
+        elif backend_name == "easyfhe":
+            out_shape = linear_layer.output_shape
+            fhe_out_shape = linear_layer.fhe_output_shape 
+            cols = len(in_ctensor)
+            cts_out = []
+            for i in range(rows):
+                ct_out = None
+                for j in range(cols):
+                    res=self.backend.bsgsEvaluateLinearTransform( linear_layer.diagonals[(i, j)], in_ctensor.ids[j], self.crypto_context)
+                    ct = CipherTensor(self.scheme, res, out_shape, fhe_out_shape)
+                    ct_out = ct if j == 0 else ct_out + ct
+                cts_out.append(ct_out.ids)
+
+            return CipherTensor(self.scheme, cts_out, out_shape, fhe_out_shape)
+        
+        else:
+            print(f"Backend {backend_name} not supported for linear transforms.")
+            raise NotImplementedError(f"Backend {backend_name} not supported for linear transforms.")
             
     def delete_transforms(self, transform_ids: dict):
         for tid in transform_ids.values():
