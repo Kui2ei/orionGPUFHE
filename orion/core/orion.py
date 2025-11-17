@@ -94,8 +94,8 @@ class Scheme:
             py_lattigo.setup_bindings(params)
             return py_lattigo
         elif backend == "easyfhe":
-            from orion.backend.easyfhe import easyfhe_backend
-            return easyfhe_backend.EasyFHEBackend(params, crypto_context)
+            from orion.backend.easyfhe import EasyFHEBackend
+            return EasyFHEBackend(params, crypto_context)
         elif backend in ("heaan"):
             raise ValueError(f"Backend {backend} not yet supported.")
         else:
