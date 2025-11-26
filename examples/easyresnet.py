@@ -50,14 +50,9 @@ data_iter = iter(testloader)
 WEIGHTS_PATH = os.path.expanduser("~/myorion/orion/examples/resnet20_cifar10_weights.pth")
 net = models.myResNet20()
 print(f"Loading trained weights from: {WEIGHTS_PATH}")
-if cryptoContext.device == "cpu":
-    state_dict = torch.load(WEIGHTS_PATH, map_location=torch.device('cpu'))
-    net.load_state_dict(state_dict)
-    print("Weights loaded successfully onto CPU.")
-else:
-    state_dict = torch.load(WEIGHTS_PATH)
-    net.load_state_dict(state_dict)
-    print("Weights loaded successfully onto GPU.")
+state_dict = torch.load(WEIGHTS_PATH, map_location=torch.device('cpu'))
+net.load_state_dict(state_dict)
+print("Weights loaded successfully onto CPU.")
 num_samples = 50
 cifar10_classes = ('plane', 'car', 'bird', 'cat', 'deer',
                    'dog', 'frog', 'horse', 'ship', 'truck')

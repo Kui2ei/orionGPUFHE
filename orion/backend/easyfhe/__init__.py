@@ -1,4 +1,5 @@
 import torch.fhe as fhe
+from torch.fhe.client.encrypt import _encrypt
 import numpy as np
 import torch
 class EasyFHEBackend:
@@ -143,7 +144,8 @@ class EasyFHEBackend:
         pk1_np = np.array(pk1_np, dtype=np.uint64)
         pk0 = torch.from_numpy(pk0_np).to(self.crypto_context.device)
         pk1 = torch.from_numpy(pk1_np).to(self.crypto_context.device)
-        cipher=fhe.homo_ops.encrypt(pk0, pk1, plaintext_id, self.crypto_context.device, self.crypto_context)
+        # cipher=fhe.homo_ops.encrypt(pk0, pk1, plaintext_id, self.crypto_context.device, self.crypto_context)
+        cipher=_encrypt(pk0, pk1, plaintext_id, self.crypto_context.device, self.crypto_context) #for new version only
         return cipher
     
     def Decrypt(self, ciphertext_id):
