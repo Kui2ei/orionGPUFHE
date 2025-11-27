@@ -21,7 +21,7 @@ levelBudget_list = [[5,5]]
 rescaleTech = "FLEXIBLEAUTO"  # "FLEXIBLEAUTO"  "FIXEDMANUAL"  "FIXEDAUTO"
 path = os.environ["DATA_DIR"]
 secretKeyDist = "SPARSE_TERNARY"  # "SPARSE_TERNARY"  "UNIFORM_TERNARY"
-device = "cpu"  # "cuda"  "cpu"
+device = "cuda"  # "cuda"  "cpu"
 config = torch.fhe.config.Config(AUTO_LOAD_KEYS=False,ENCODE_BS_FFT=True)
 rot_list = [i for i in range(1,67)]+ [ 94, 95, 96, 97, 126, 127,128, 160,192,224, 256,  288, 320, 352, 384, 416, 448, 480, 512, 544, 576, 608, 640, 672, 704, 736, 768, 800, 832, 864, 896, 928, 960, 991, 992, 993, 1008,  1012, 1016, 1020,1023, 1024, 1088, 1152, 1216, 1792, 1856, 1920, 1984, 2048, 2112, 2176, 2240, 2816, 2880, 2944, 3008, 3072, 3136, 3200, 3264, 3840, 3904, 3968, 4032, 4096, 4160, 4992, 5056, 5120, 5184, 6016, 6080, 6144, 6208, 7040, 7104, 7168, 7232, 8064, 8128, 8192, 9216, 10240, 11264, 12288, 13312, 14336, 15360, 32752, 32760,32756, 32760, 32764]
 cryptoContext,openfhe_context = fhe.utils.try_load_context(
@@ -41,8 +41,6 @@ cryptoContext,openfhe_context = fhe.utils.try_load_context(
 )
 cryptoContext.levelBudget_list=levelBudget_list
 cryptoContext.openfhe_context=openfhe_context
-# test_pk = openfhe_context.publicKey.GetKeyValue()
-# cryptoContext.test_pk = test_pk
 torch.manual_seed(42)
 scheme = orion.init_scheme(os.path.expanduser("~/myorion/orion/configs/easyres.yml"), cryptoContext)
 trainloader, testloader = get_cifar_datasets(data_dir=os.path.expanduser("~/Orion-GPUFHE/data"), batch_size=1)
@@ -52,24 +50,17 @@ net = models.myResNet20()
 state_dict = torch.load(WEIGHTS_PATH, map_location=torch.device('cuda:0'))
 net.load_state_dict(state_dict)
 print("Weights loaded successfully onto GPU.")
-num_samples = 50
 cifar10_classes = ('plane', 'car', 'bird', 'cat', 'deer',
                    'dog', 'frog', 'horse', 'ship', 'truck')
-correct_fhe = 0
-correct_plain = 0
-correct_match = 0
 first_img, true_label = next(data_iter)
 inp = first_img 
 
-vec_ptxt = orion.encode(inp)
-vec_ctxt = orion.encrypt(vec_ptxt)
-cipher_gpu=vec_ctxt.ids[0].deep_copy()
-cipher_gpu.cv = [cv.cuda() for cv in cipher_gpu.cv]
-cryptoContext=cryptoContext.cuda()
-cryptoContext.openfhe_context=openfhe_context
-cryptoContext.levelBudget_list=levelBudget_list
-scheme = orion.init_scheme(os.path.expanduser("~/myorion/orion/configs/easyres.yml"), cryptoContext)
-vec_ctxt=CipherTensor(scheme, [cipher_gpu], vec_ptxt.shape, vec_ptxt.on_shape)
+flat_img = first_img.flatten()
+padded_inp = torch.zeros(1 << 15, dtype=flat_img.dtype)
+padded_inp[:flat_img.numel()] = flat_img
+ctx = openfhe_context.encrypt(padded_inp.tolist(),cryptoContext.device, 1,0, (1 << 15))
+vec_ctxt=CipherTensor(scheme, [ctx], inp.shape, inp.shape)
+
 orion.fit(net, inp)
 net.eval()
 conv_out_link1 = net(inp)

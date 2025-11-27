@@ -10,7 +10,7 @@ import orion
 import orion.models as models
 import torch
 from orion.core.utils import (get_cifar_datasets)
-
+from orion.backend.python.tensors import  CipherTensor
 maxLevelsRemaining = 15
 logBsSlots_list = [15]
 logN = 16
@@ -41,8 +41,6 @@ cryptoContext,openfhe_context = fhe.utils.try_load_context(
 )
 cryptoContext.levelBudget_list=levelBudget_list
 cryptoContext.openfhe_context=openfhe_context
-# test_pk = openfhe_context.publicKey.GetKeyValue()
-# cryptoContext.test_pk = test_pk
 torch.manual_seed(42)
 scheme = orion.init_scheme(os.path.expanduser("~/myorion/orion/configs/easyres.yml"), cryptoContext)
 trainloader, testloader = get_cifar_datasets(data_dir=os.path.expanduser("~/Orion-GPUFHE/data"), batch_size=1)
@@ -62,8 +60,11 @@ correct_match = 0
 first_img, true_label = next(data_iter)
 inp = first_img 
 
-vec_ptxt = orion.encode(inp)
-vec_ctxt = orion.encrypt(vec_ptxt)
+flat_img = first_img.flatten()
+padded_inp = torch.zeros(1 << 15, dtype=flat_img.dtype)
+padded_inp[:flat_img.numel()] = flat_img
+ctx = openfhe_context.encrypt(padded_inp.tolist(),cryptoContext.device, 1,0, (1 << 15))
+vec_ctxt=CipherTensor(scheme, [ctx], inp.shape, inp.shape)
 
 orion.fit(net, inp)
 net.eval()
@@ -98,13 +99,16 @@ print("-" * 50)
 for i in range(num_samples):
     first_img, true_label = next(data_iter)
     inp = first_img 
-    vec_ptxt = orion.encode(inp)
-    in_ct= orion.encrypt(vec_ptxt)
+    flat_img = first_img.flatten()
+    padded_inp = torch.zeros(1 << 15, dtype=flat_img.dtype)
+    padded_inp[:flat_img.numel()] = flat_img
+    ctx = openfhe_context.encrypt(padded_inp.tolist(),cryptoContext.device, 1,0, (1 << 15))
+    vec_ctxt=CipherTensor(scheme, [ctx], inp.shape, inp.shape)
     net.eval()
     conv_out_link1 = net(inp)
     conv_outlink1_flat = conv_out_link1.flatten()
     net.he()
-    output=net(in_ct)
+    output=net(vec_ctxt)
     out_fhe_conv_dec=output.decrypt()[0]
     out_fhe_conv_dec_flat = out_fhe_conv_dec.flatten()
 
