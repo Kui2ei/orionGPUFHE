@@ -8,7 +8,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 import numpy as np
-
+import orion.nn as on
 from orion.nn.module import Module, timer
 from orion.nn.operations import Mult,Add
 from orion.backend.python.tensors import CipherTensor
@@ -353,3 +353,52 @@ class newReLU(Module):
         x = self.relu(x)
         res= x * self.postscale
         return res
+    
+class HerPN2d(Module):
+
+    def __init__(self, num_features, H, W):
+        super().__init__()
+        self.H=H
+        self.W=W
+        self.num_features = num_features
+        self.depth = 9
+        self.bn0 = on.MYBatchNorm2d(num_features)
+        self.bn1 = on.MYBatchNorm2d(num_features)
+        self.bn2 = on.MYBatchNorm2d(num_features)
+    
+    def set_depth(self):
+        self.depth =9
+
+    def forward(self, x):
+        f = (1 / math.sqrt(2 * math.pi), 1 / 2, 1 / math.sqrt(4 * math.pi))
+        if not self.he_mode:
+            result =torch.zeros(1, self.num_features, self.H, self.W)
+            temp0 =torch.ones(1, self.num_features, self.H, self.W)
+            temp0 = self.bn0(temp0)
+            temp0 = torch.mul(temp0,f[0]) 
+            result= torch.add(temp0, result)
+            temp1 = x
+            temp1 = self.bn1(temp1)
+            temp1 =  torch.mul(temp1,f[1]) 
+            result= torch.add(temp1, result)
+            temp2 = (x * x - 1) * 0.7071
+            temp2 = self.bn2(temp2)
+            temp2 = torch.mul(temp2,f[2]) 
+            result = torch.add(temp2, result)
+            return result
+        else:
+            result=0
+            temp0 = x+1-x
+            temp0 = self.bn0(temp0)
+            temp0 = temp0*f[0] 
+            result= temp0+result
+            temp1 = x
+            temp1 = self.bn1(temp1)
+            temp1 = temp1*f[1] 
+            result= temp1+result
+            temp2 = (x * x - 1) * 0.7071
+            temp2 = self.bn2(temp2)
+            temp2 = temp2*f[2] 
+            result = temp2+result
+
+            return result+0.2
