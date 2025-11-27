@@ -175,6 +175,91 @@ class MyResNet(on.Module):
 def myResNet20(dataset='cifar10'):
     conv1_params, num_classes = get_resnet_config(dataset)
     return MyResNet(dataset, myBasicBlock, [3,3,3], [16,32,64], conv1_params, num_classes)
+class myaespaBasicBlock(on.Module):
+    expansion = 1
+    def __init__(self, Ci, Co, stride=1, H=32, W=32):
+        super().__init__()
+        self.conv1 = on.Conv2d(Ci, Co, kernel_size=3, stride=stride, padding=1, bias=False)
+        self.bn1   = on.BatchNorm2d(Co)
+        H_out = (H - 1) // stride + 1
+        W_out = (W - 1) // stride + 1
+        self.act1  =   on.HerPN2d(Co, H=H_out, W=W_out)
+        self.conv2 = on.Conv2d(Co, Co, kernel_size=3, stride=1, padding=1, bias=False)
+        self.bn2   = on.BatchNorm2d(Co)
+        self.act2  =   on.HerPN2d(Co, H=H_out, W=W_out)
+        self.add = on.Add()
+        self.shortcut = nn.Sequential()
+        if stride != 1 or Ci != self.expansion*Co:
+            self.shortcut = nn.Sequential(
+                on.Conv2d(Ci, self.expansion*Co, kernel_size=1, stride=stride, bias=False),
+                on.BatchNorm2d(self.expansion*Co))
+  
+    def forward(self, x):
+        out = self.act1(self.bn1(self.conv1(x)))
+        out = self.bn2(self.conv2(out))
+        out = self.add(out, self.shortcut(x))
+        return self.act2(out)
+    
+class MyaespaResNet(on.Module):
+    def __init__(self, dataset, block, num_blocks, num_chans, conv1_params, num_classes):
+        super().__init__()
+        self.in_chans = num_chans[0]
+        self.last_chans = num_chans[-1]
+        self.H, self.W = (32, 32) 
+        self.conv1 = on.Conv2d(3, self.in_chans, **conv1_params, bias=False)
+        self.bn1 = on.BatchNorm2d(self.in_chans)
+        H_after_conv1 = 32
+        W_after_conv1 = 32
+        self.act =   on.HerPN2d(self.in_chans, H=H_after_conv1, W=W_after_conv1)
+        self.H, self.W = H_after_conv1, W_after_conv1
+        self.pool = nn.Identity()
+        self.layers = nn.ModuleList()
+        for i in range(len(num_blocks)):
+            stride = 1 if i == 0 else 2
+            self.layers.append(self.layer(block, num_chans[i], num_blocks[i], stride))
+            if i == 0:
+                self.H, self.W = 32, 32
+            elif i == 1:
+                self.H, self.W = 16, 16
+            elif i == 2:
+                self.H, self.W = 8, 8
+        self.avgpool = on.AdaptiveAvgPool2d(output_size=(1,1)) 
+        self.flatten = on.Flatten()
+        self.linear  = on.Linear(self.last_chans * block.expansion, num_classes)
+    def layer(self, block, chans, num_blocks, stride):
+        strides = [stride] + [1]*(num_blocks-1)
+        layers = []
+        current_H, current_W = self.H, self.W
+        for s in strides:
+            layers.append(block(self.in_chans, chans, s, H=current_H, W=current_W))
+            self.in_chans = chans * block.expansion
+            if s == 2:
+                current_H, current_W = current_H // 2, current_W // 2
+        return nn.Sequential(*layers)
+    
+    def forward(self, x):
+        out = self.act(self.bn1(self.conv1(x)))
+        out = self.pool(out)
+        for layer in self.layers:
+            out = layer(out)
+        out = self.avgpool(out)
+        out = self.flatten(out)
+        return self.linear(out)
+    
+def myaespaResNet20(dataset='cifar10'):
+    conv1_params, num_classes = get_resnet_config(dataset)
+    return MyaespaResNet(dataset, myaespaBasicBlock, [1,1,1], [16,32,64], conv1_params, num_classes)
+
+class myaespaact(on.Module):
+    def __init__(self):
+        super().__init__()
+        self.herpn2d = on.HerPN2d(3,32,32)
+
+    def forward(self, x):
+        return self.herpn2d(x)
+    
+def myaespaReLU():
+    return myaespaact()
 def ResNet20(dataset='cifar10'):
     conv1_params, num_classes = get_resnet_config(dataset)
     return ResNet(dataset, BasicBlock, [3,3,3], [16,32,64], conv1_params, num_classes)

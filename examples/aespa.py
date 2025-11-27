@@ -1,0 +1,73 @@
+import warnings
+warnings.filterwarnings("ignore")
+import sys, os
+sys.path.insert(0, os.path.expanduser("~/PNP/GPU-FHE"))
+sys.path.append("/".join(os.getcwd().split("/")[:-1]))
+sys.path.append("/".join(os.getcwd().split("/")[:-2]))
+sys.path.append("/".join(os.getcwd().split("/")[:-3]))
+import torch.fhe as fhe 
+import orion
+import orion.models as models
+import torch
+from orion.core.utils import (get_cifar_datasets)
+from orion.backend.python.tensors import  CipherTensor
+maxLevelsRemaining = 15
+logBsSlots_list = [15]
+logN = 16
+dnum = 1
+dcrtBits = 59
+firstMod = 60
+levelBudget_list = [[5,5]]
+rescaleTech = "FLEXIBLEAUTO"  # "FLEXIBLEAUTO"  "FIXEDMANUAL"  "FIXEDAUTO"
+path = os.environ["DATA_DIR"]
+secretKeyDist = "SPARSE_TERNARY"  # "SPARSE_TERNARY"  "UNIFORM_TERNARY"
+device = "cpu"  # "cuda"  "cpu"
+config = torch.fhe.config.Config(AUTO_LOAD_KEYS=False,ENCODE_BS_FFT=True)
+rot_list = [i for i in range(1,67)]+ [ 94, 95, 96, 97, 126, 127,128, 160,192,224, 256,  288, 320, 352, 384, 416, 448, 480, 512, 544, 576, 608, 640, 672, 704, 736, 768, 800, 832, 864, 896, 928, 960, 991, 992, 993, 1008,  1012, 1016, 1020,1023, 1024, 1088, 1152, 1216, 1792, 1856, 1920, 1984, 2048, 2112, 2176, 2240, 2816, 2880, 2944, 3008, 3072, 3136, 3200, 3264, 3840, 3904, 3968, 4032, 4096, 4160, 4992, 5056, 5120, 5184, 6016, 6080, 6144, 6208, 7040, 7104, 7168, 7232, 8064, 8128, 8192, 9216, 10240, 11264, 12288, 13312, 14336, 15360, 32752, 32760,32756, 32760, 32764]
+cryptoContext,openfhe_context = fhe.utils.try_load_context(
+    int(maxLevelsRemaining),
+    rot_list,
+    logBsSlots_list,
+    int(logN),
+    int(dnum),
+    int(dcrtBits),
+    int(firstMod),
+    levelBudget_list,
+    secretKeyDist,
+    rescaleTech,
+    device,
+    save_dir=path,
+    config=config,
+)
+cryptoContext.levelBudget_list=levelBudget_list
+cryptoContext.openfhe_context=openfhe_context
+test_pk = openfhe_context.publicKey.GetKeyValue()
+cryptoContext.test_pk = test_pk
+torch.manual_seed(42)
+scheme = orion.init_scheme(os.path.expanduser("~/myorion/orion/configs/easyres.yml"), cryptoContext)
+trainloader, testloader = get_cifar_datasets(data_dir=os.path.expanduser("~/Orion-GPUFHE/data"), batch_size=1)
+data_iter = iter(testloader)
+WEIGHTS_PATH = os.path.expanduser("~/myorion/orion/examples/resnet20_cifar10_weights.pth")
+net = models.myaespaResNet20()
+
+first_img, true_label = next(data_iter)
+inp = first_img 
+
+flat_img = first_img.flatten()
+padded_inp = torch.zeros(1 << 15, dtype=flat_img.dtype)
+padded_inp[:flat_img.numel()] = flat_img
+ctx = openfhe_context.encrypt(padded_inp.tolist(),cryptoContext.device, 1,0, (1 << 15))
+vec_ctxt=CipherTensor(scheme, [ctx], inp.shape, inp.shape)
+
+
+net.eval()
+conv_out_link1 = net(inp)
+conv_outlink1_flat = conv_out_link1.flatten()
+print("Plaintext output after first relu layer:", conv_outlink1_flat.detach().numpy()[:10])
+orion.fit(net, inp)
+orion.compile(net)
+net.he()
+output=net(vec_ctxt)
+out_fhe_conv_dec=output.decrypt()[0]
+out_fhe_conv_dec_flat = out_fhe_conv_dec.flatten()
+print("FHE output after first relu layer:", out_fhe_conv_dec_flat.cpu().detach().numpy()[:10])
