@@ -362,7 +362,7 @@ class MYBatchNormNd(Module):
         self.momentum = momentum
         self.affine = affine
         self.fused = False
-        self.set_depth(4)
+        self.set_depth(0)
 
         if self.affine:
             self.weight = nn.Parameter(torch.ones(num_features))
@@ -410,7 +410,7 @@ class MYBatchNormNd(Module):
             self.on_bias_ptxt = encoder.encode(d, level=level-1, scale=q2)
 
     @timer
-    def forward(self, x):
+    def forward(self, x,val):
         if not self.he_mode:
             self._check_input_dim(x)
                 
@@ -426,7 +426,7 @@ class MYBatchNormNd(Module):
             exponential_average_factor = 0.0
 
         if not self.he_mode:            
-            return torch.nn.functional.batch_norm(
+            a= torch.nn.functional.batch_norm(
                 x,
                 self.running_mean,
                 self.running_var,
@@ -436,6 +436,8 @@ class MYBatchNormNd(Module):
                 exponential_average_factor,
                 self.eps
             )
+            res=torch.mul(a,val)
+            return res
 
         # In HE evaluation mode.
         if not self.fused:
@@ -445,8 +447,8 @@ class MYBatchNormNd(Module):
             if self.affine:
                 x = x*self.on_weight_ptxt
                 x = x+self.on_bias_ptxt
-
-        return x
+        res=x*val
+        return res
 
 
 class MYBatchNorm1d(MYBatchNormNd):    
@@ -484,31 +486,32 @@ class HerPN2d(Module):
         if not self.he_mode:
             result =torch.zeros(1, self.num_features, self.H, self.W)
             temp0 =torch.ones(1, self.num_features, self.H, self.W)
-            temp0 = self.bn0(temp0)
-            temp0 = torch.mul(temp0,f[0]) 
+            temp0 = self.bn0(temp0,f[0])
+
             result= torch.add(temp0, result)
             temp1 = x
-            temp1 = self.bn1(temp1)
-            temp1 =  torch.mul(temp1,f[1]) 
+            temp1 = self.bn1(temp1,f[1])
+
             result= torch.add(temp1, result)
             temp2 = (x * x - 1) * 0.7071
-            temp2 = self.bn2(temp2)
-            temp2 = torch.mul(temp2,f[2]) 
+            temp2 = self.bn2(temp2,f[2])
+
             result = torch.add(temp2, result)
             return result
         else:
             result=0
             temp0 = x+1-x
-            temp0 = self.bn0(temp0)
-            temp0 = temp0*f[0] 
+            temp0 = self.bn0(temp0,f[0])
+
             result= temp0+result
             temp1 = x
-            temp1 = self.bn1(temp1)
-            temp1 = temp1*f[1] 
+            temp1 = self.bn1(temp1,f[1])
+
             result= temp1+result
             temp2 = (x * x - 1) * 0.7071
-            temp2 = self.bn2(temp2)
-            temp2 = temp2*f[2] 
-            result = temp2+result
+            temp2 = self.bn2(temp2,f[2])
 
-            return result+0.2
+            result = temp2+result
+            result+0.2
+            result = result.bootstrap()
+            return result
