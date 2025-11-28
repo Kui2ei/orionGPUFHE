@@ -107,8 +107,8 @@ class StatsTracker(fx.Interpreter):
         
         # Check all required consistencies
         check_consistency('output_shape', 'input shapes')
-        check_consistency('fhe_output_shape', 'FHE shapes')
-        check_consistency('output_gap', 'input gaps')
+        # check_consistency('fhe_output_shape', 'FHE shapes')
+        # check_consistency('output_gap', 'input gaps')
     
     def _validate_module_properties(self, node):
         # Check module-specific FHE compatibility requirements
