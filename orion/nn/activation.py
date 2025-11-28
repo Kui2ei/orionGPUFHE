@@ -512,6 +512,6 @@ class HerPN2d(Module):
             temp2 = self.bn2(temp2,f[2])
 
             result = temp2+result
-            result+0.2
+            result=result+0.2
             result = result.bootstrap()
             return result
