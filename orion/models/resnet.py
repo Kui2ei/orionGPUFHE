@@ -248,7 +248,7 @@ class MyaespaResNet(on.Module):
     
 def myaespaResNet20(dataset='cifar10'):
     conv1_params, num_classes = get_resnet_config(dataset)
-    return MyaespaResNet(dataset, myaespaBasicBlock, [1,1,1], [16,32,64], conv1_params, num_classes)
+    return MyaespaResNet(dataset, myaespaBasicBlock, [3,3,3], [16,32,64], conv1_params, num_classes)
 
 class myaespaact(on.Module):
     def __init__(self):

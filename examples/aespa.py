@@ -49,7 +49,10 @@ trainloader, testloader = get_cifar_datasets(data_dir=os.path.expanduser("~/Orio
 data_iter = iter(testloader)
 WEIGHTS_PATH = os.path.expanduser("~/myorion/orion/examples/resnet20_cifar10_weights.pth")
 net = models.myaespaResNet20()
-
+print(f"Loading trained weights from: {WEIGHTS_PATH}")
+state_dict = torch.load(WEIGHTS_PATH, map_location=torch.device('cpu'))
+net.load_state_dict(state_dict)
+print("Weights loaded successfully onto CPU.")
 first_img, true_label = next(data_iter)
 inp = first_img 
 
@@ -58,7 +61,6 @@ padded_inp = torch.zeros(1 << 15, dtype=flat_img.dtype)
 padded_inp[:flat_img.numel()] = flat_img
 ctx = openfhe_context.encrypt(padded_inp.tolist(),cryptoContext.device, 1,0, (1 << 15))
 vec_ctxt=CipherTensor(scheme, [ctx], inp.shape, inp.shape)
-
 
 net.eval()
 conv_out_link1 = net(inp)
@@ -71,3 +73,21 @@ output=net(vec_ctxt)
 out_fhe_conv_dec=output.decrypt()[0]
 out_fhe_conv_dec_flat = out_fhe_conv_dec.flatten()
 print("FHE output after first relu layer:", out_fhe_conv_dec_flat.cpu().detach().numpy()[:10])
+cifar10_classes = ('plane', 'car', 'bird', 'cat', 'deer',
+                   'dog', 'frog', 'horse', 'ship', 'truck')
+print("Label Prediction:")
+
+predicted_label_fhe = torch.argmax(out_fhe_conv_dec_flat).item()
+
+predicted_label_clear = torch.argmax(conv_outlink1_flat).item()
+
+true_label_val = true_label.item()
+
+print(f"True Label:      {true_label_val} ({cifar10_classes[true_label_val]})")
+print(f"Plaintext Pred:  {predicted_label_clear} ({cifar10_classes[predicted_label_clear]})")
+print(f"FHE Pred:        {predicted_label_fhe} ({cifar10_classes[predicted_label_fhe]})")
+
+if predicted_label_fhe == predicted_label_clear:
+    print("FHE Prediction is CORRECT!")
+else:
+    print("FHE Prediction is INCORRECT.")
