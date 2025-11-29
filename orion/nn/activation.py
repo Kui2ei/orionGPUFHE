@@ -4,6 +4,7 @@ sys.path.insert(0, os.path.expanduser("~/PNP/GPU-FHE"))
 sys.path.append("/".join(os.getcwd().split("/")[:-1]))
 sys.path.append("/".join(os.getcwd().split("/")[:-2]))
 sys.path.append("/".join(os.getcwd().split("/")[:-3]))
+import torch.fhe as fhe
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -479,13 +480,15 @@ class HerPN2d(Module):
         self.bn0 = MYBatchNorm2d(num_features)
         self.bn1 = MYBatchNorm2d(num_features)
         self.bn2 = MYBatchNorm2d(num_features)
+        self.zeros= torch.zeros(1, num_features, H, W)
+        self.ones= torch.ones(1, num_features, H, W)
     
 
     def forward(self, x):
         f = (1 / math.sqrt(2 * math.pi), 1 / 2, 1 / math.sqrt(4 * math.pi))
         if not self.he_mode:
-            result =torch.zeros(1, self.num_features, self.H, self.W)
-            temp0 =torch.ones(1, self.num_features, self.H, self.W)
+            result =self.zeros
+            temp0 =self.ones
             temp0 = self.bn0(temp0,f[0])
 
             result= torch.add(temp0, result)
@@ -499,8 +502,12 @@ class HerPN2d(Module):
             result = torch.add(temp2, result)
             return result
         else:
-            result=0
-            temp0 = x+1-x
+            self.ctx_zero=self.scheme.crypto_context.openfhe_context.encrypt(self.zeros.flatten().tolist(),self.scheme.crypto_context.device, 1,0, (1 << 15))
+            self.ctx_one=self.scheme.crypto_context.openfhe_context.encrypt(self.ones.flatten().tolist(),self.scheme.crypto_context.device, 1,0, (1 << 15))
+            self.ctx_zeros=CipherTensor(self.scheme, [self.ctx_zero], x.shape, x.shape)
+            self.ctx_ones=CipherTensor(self.scheme, [self.ctx_one], x.shape, x.shape)
+            result=self.ctx_zeros
+            temp0 = self.ctx_ones
             temp0 = self.bn0(temp0,f[0])
 
             result= temp0+result
@@ -508,10 +515,9 @@ class HerPN2d(Module):
             temp1 = self.bn1(temp1,f[1])
 
             result= temp1+result
-            temp2 = (x * x - 1) * 0.7071
+            temp2=(x * x - self.ctx_ones)* 0.7071
             temp2 = self.bn2(temp2,f[2])
 
             result = temp2+result
-            result=result+0.2
             result = result.bootstrap()
             return result
