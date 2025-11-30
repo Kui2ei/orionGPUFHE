@@ -254,9 +254,11 @@ class myaespaact(on.Module):
     def __init__(self):
         super().__init__()
         self.herpn2d = on.HerPN2d(3,32,32)
+        self.herpn2d1 = on.HerPN2d(3,32,32)
 
     def forward(self, x):
-        return self.herpn2d(x)
+        x=self.herpn2d(x)
+        return self.herpn2d1(x)
     
 def myaespaReLU():
     return myaespaact()
