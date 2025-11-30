@@ -47,12 +47,7 @@ torch.manual_seed(42)
 scheme = orion.init_scheme(os.path.expanduser("~/myorion/orion/configs/easyres.yml"), cryptoContext)
 trainloader, testloader = get_cifar_datasets(data_dir=os.path.expanduser("~/Orion-GPUFHE/data"), batch_size=1)
 data_iter = iter(testloader)
-WEIGHTS_PATH = os.path.expanduser("~/myorion/orion/examples/resnet20_cifar10_weights.pth")
 net = models.myaespaResNet20()
-print(f"Loading trained weights from: {WEIGHTS_PATH}")
-state_dict = torch.load(WEIGHTS_PATH, map_location=torch.device('cpu'))
-net.load_state_dict(state_dict)
-print("Weights loaded successfully onto CPU.")
 first_img, true_label = next(data_iter)
 inp = first_img 
 
