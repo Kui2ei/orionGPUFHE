@@ -363,7 +363,7 @@ class MYBatchNormNd(Module):
         self.momentum = momentum
         self.affine = affine
         self.fused = False
-        self.set_depth(0)
+        self.set_depth(3)
 
         if self.affine:
             self.weight = nn.Parameter(torch.ones(num_features))
@@ -400,9 +400,6 @@ class MYBatchNormNd(Module):
         q1 = encoder.get_moduli_chain()[level]
         q2 = encoder.get_moduli_chain()[level - 1]
 
-        # In order to ensure errorless neural network evaluation, we'll 
-        # need to encode the scaling/shifting and affine maps at the 
-        # correct scale value.
         self.on_running_mean_ptxt = encoder.encode(a, level=level, scale=q1)
         self.on_inv_running_std_ptxt = encoder.encode(b, level=level, scale=q1)
 
@@ -421,7 +418,7 @@ class MYBatchNormNd(Module):
                 exponential_average_factor = self.momentum
             if self.num_batches_tracked is not None:
                 self.num_batches_tracked += 1
-                if self.momentum is None: # use cumulative moving average
+                if self.momentum is None: 
                     exponential_average_factor = 1.0 / self.num_batches_tracked
         else:
             exponential_average_factor = 0.0
@@ -440,7 +437,6 @@ class MYBatchNormNd(Module):
             res=torch.mul(a,val)
             return res
 
-        # In HE evaluation mode.
         if not self.fused:
             x = x-self.on_running_mean_ptxt 
             x = x*self.on_inv_running_std_ptxt
@@ -450,17 +446,6 @@ class MYBatchNormNd(Module):
                 x = x+self.on_bias_ptxt
         res=x*val
         return res
-
-
-class MYBatchNorm1d(MYBatchNormNd):    
-    def _check_input_dim(self, x):
-        if x.dim() != 2 and x.dim() != 3:
-            raise ValueError(f'expected 2D or 3D input (got {x.dim()}D input)')
-            
-    def compile(self):
-        a, b, c, d = packing.pack_bn1d(self) 
-        super().compile(a, b, c, d)
-
 
 class MYBatchNorm2d(MYBatchNormNd):
     def _check_input_dim(self, x):
@@ -482,7 +467,9 @@ class HerPN2d(Module):
         self.bn2 = MYBatchNorm2d(num_features)
         self.zeros= torch.zeros(1, num_features, H, W)
         self.ones= torch.ones(1, num_features, H, W)
-    
+        self.mult1 = Mult()
+        self.mult2 = Mult()
+        self.add1 = Add()
 
     def forward(self, x):
         f = (1 / math.sqrt(2 * math.pi), 1 / 2, 1 / math.sqrt(4 * math.pi))
@@ -491,15 +478,16 @@ class HerPN2d(Module):
             temp0 =self.ones
             temp0 = self.bn0(temp0,f[0])
 
-            result= torch.add(temp0, result)
-            temp1 = x
-            temp1 = self.bn1(temp1,f[1])
+            result= self.add1(temp0, result)
 
-            result= torch.add(temp1, result)
-            temp2 = (x * x - 1) * 0.7071
+            temp1 = self.bn1(x,f[1])
+
+            result= self.add1(temp1, result)
+            
+            temp2 = self.mult2((self.mult1(x,x)- 1) , 0.7071)
             temp2 = self.bn2(temp2,f[2])
 
-            result = torch.add(temp2, result)
+            result = self.add1(temp2, result)
             return result
         else:
             self.ctx_zero=self.scheme.crypto_context.openfhe_context.encrypt(self.zeros.flatten().tolist(),self.scheme.crypto_context.device, 1,0, (1 << 15))
@@ -510,14 +498,14 @@ class HerPN2d(Module):
             temp0 = self.ctx_ones
             temp0 = self.bn0(temp0,f[0])
 
-            result= temp0+result
-            temp1 = x
-            temp1 = self.bn1(temp1,f[1])
+            result= self.add1(temp0, result)
 
-            result= temp1+result
-            temp2=(x * x - self.ctx_ones)* 0.7071
+            temp1 = self.bn1(x,f[1])
+
+            result= self.add1(temp1, result)
+            temp2=self.mult2((self.mult1(x,x)- self.ctx_ones) , 0.7071)
             temp2 = self.bn2(temp2,f[2])
 
-            result = temp2+result
-            result = result.bootstrap()
+            result = self.add1(temp2, result)
+            # result = result.bootstrap()
             return result
