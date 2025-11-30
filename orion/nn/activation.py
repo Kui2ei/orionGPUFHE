@@ -363,8 +363,6 @@ class MYBatchNormNd(Module):
         self.momentum = momentum
         self.affine = affine
         self.fused = False
-        self.set_depth(3)
-
         if self.affine:
             self.weight = nn.Parameter(torch.ones(num_features))
             self.bias = nn.Parameter(torch.zeros(num_features))
@@ -376,6 +374,10 @@ class MYBatchNormNd(Module):
         self.register_buffer('running_var', torch.ones(num_features))
         self.register_buffer('num_batches_tracked', torch.tensor(0, dtype=torch.long))
         
+
+    def fit(self):
+        self.set_depth(3)
+    
     def _check_input_dim(self, x):
         raise NotImplementedError("Subclasses must implement _check_input_dim")
         
@@ -455,6 +457,109 @@ class MYBatchNorm2d(MYBatchNormNd):
     def compile(self):
         a, b, c, d = packing.pack_bn2d(self) 
         super().compile(a, b, c, d)
+
+class MYBatchNormNd1(Module):    
+    def __init__(self, num_features, eps=1e-5, momentum=0.1, affine=True):
+        super().__init__()
+        self.num_features = num_features
+        self.eps = eps
+        self.momentum = momentum
+        self.affine = affine
+        self.fused = False
+        if self.affine:
+            self.weight = nn.Parameter(torch.ones(num_features))
+            self.bias = nn.Parameter(torch.zeros(num_features))
+        else:
+            self.register_parameter('weight', None)
+            self.register_parameter('bias', None)
+            
+        self.register_buffer('running_mean', torch.zeros(num_features))
+        self.register_buffer('running_var', torch.ones(num_features))
+        self.register_buffer('num_batches_tracked', torch.tensor(0, dtype=torch.long))
+        
+
+    def fit(self):
+        self.set_depth(0)
+    
+    def _check_input_dim(self, x):
+        raise NotImplementedError("Subclasses must implement _check_input_dim")
+        
+    def init_orion_params(self):
+        self.on_running_mean = self.running_mean.data.clone()
+        self.on_running_var = self.running_var.data.clone()
+        
+        if self.affine:
+            self.on_weight = self.weight.data.clone()
+            self.on_bias = self.bias.data.clone()
+        else:
+            self.on_weight = torch.ones_like(self.on_running_mean)
+            self.on_bias = torch.zeros_like(self.on_running_mean)
+
+    def extra_repr(self):
+        return super().extra_repr() + f", level={self.level}, fused={self.fused}"
+                
+    def compile(self, a, b, c, d):
+        level = self.level
+        encoder = self.scheme.encoder
+
+        q1 = encoder.get_moduli_chain()[level]
+        q2 = encoder.get_moduli_chain()[level - 1]
+
+        self.on_running_mean_ptxt = encoder.encode(a, level=level, scale=q1)
+        self.on_inv_running_std_ptxt = encoder.encode(b, level=level, scale=q1)
+
+        if self.affine:
+            self.on_weight_ptxt = encoder.encode(c, level=level-1, scale=q2)
+            self.on_bias_ptxt = encoder.encode(d, level=level-1, scale=q2)
+
+    @timer
+    def forward(self, x,val):
+        if not self.he_mode:
+            self._check_input_dim(x)
+                
+        if self.training:
+            exponential_average_factor = 0.0
+            if self.momentum is not None:
+                exponential_average_factor = self.momentum
+            if self.num_batches_tracked is not None:
+                self.num_batches_tracked += 1
+                if self.momentum is None: 
+                    exponential_average_factor = 1.0 / self.num_batches_tracked
+        else:
+            exponential_average_factor = 0.0
+
+        if not self.he_mode:            
+            a= torch.nn.functional.batch_norm(
+                x,
+                self.running_mean,
+                self.running_var,
+                self.weight,
+                self.bias,
+                self.training,
+                exponential_average_factor,
+                self.eps
+            )
+            res=torch.mul(a,val)
+            return res
+
+        if not self.fused:
+            x = x-self.on_running_mean_ptxt 
+            x = x*self.on_inv_running_std_ptxt
+
+            if self.affine:
+                x = x*self.on_weight_ptxt
+                x = x+self.on_bias_ptxt
+        res=x*val
+        return res
+
+class MYBatchNorm2d1(MYBatchNormNd1):
+    def _check_input_dim(self, x):
+        if x.dim() != 4:
+            raise ValueError(f'expected 4D input (got {x.dim()}D input)')
+                
+    def compile(self):
+        a, b, c, d = packing.pack_bn2d(self) 
+        super().compile(a, b, c, d)
 class HerPN2d(Module):
 
     def __init__(self, num_features, H, W):
@@ -462,7 +567,7 @@ class HerPN2d(Module):
         self.H=H
         self.W=W
         self.num_features = num_features
-        self.bn0 = MYBatchNorm2d(num_features)
+        self.bn0 = MYBatchNorm2d1(num_features)
         self.bn1 = MYBatchNorm2d(num_features)
         self.bn2 = MYBatchNorm2d(num_features)
         self.zeros= torch.zeros(1, num_features, H, W)
@@ -470,42 +575,19 @@ class HerPN2d(Module):
         self.mult1 = Mult()
         self.mult2 = Mult()
         self.add1 = Add()
+        self.add2 = Add()
 
     def forward(self, x):
         f = (1 / math.sqrt(2 * math.pi), 1 / 2, 1 / math.sqrt(4 * math.pi))
         if not self.he_mode:
-            result =self.zeros
-            temp0 =self.ones
-            temp0 = self.bn0(temp0,f[0])
-
-            result= self.add1(temp0, result)
-
+            temp0 = self.bn0(self.ones,f[0])
             temp1 = self.bn1(x,f[1])
-
-            result= self.add1(temp1, result)
-            
-            temp2 = self.mult2((self.mult1(x,x)- 1) , 0.7071)
-            temp2 = self.bn2(temp2,f[2])
-
-            result = self.add1(temp2, result)
-            return result
+            temp2 = self.bn2(self.mult2((self.add1(self.mult1(x,x),-1)) , 0.7071),f[2])
+            return self.add2(temp2, self.add1(temp1, temp0))
         else:
-            self.ctx_zero=self.scheme.crypto_context.openfhe_context.encrypt(self.zeros.flatten().tolist(),self.scheme.crypto_context.device, 1,0, (1 << 15))
-            self.ctx_one=self.scheme.crypto_context.openfhe_context.encrypt(self.ones.flatten().tolist(),self.scheme.crypto_context.device, 1,0, (1 << 15))
-            self.ctx_zeros=CipherTensor(self.scheme, [self.ctx_zero], x.shape, x.shape)
-            self.ctx_ones=CipherTensor(self.scheme, [self.ctx_one], x.shape, x.shape)
-            result=self.ctx_zeros
-            temp0 = self.ctx_ones
-            temp0 = self.bn0(temp0,f[0])
-
-            result= self.add1(temp0, result)
-
+            ctx_one=self.scheme.crypto_context.openfhe_context.encrypt(self.ones.flatten().tolist(),self.scheme.crypto_context.device, 1,0, (1 << 15))
+            ctx_ones=CipherTensor(self.scheme, [ctx_one], x.shape, x.shape)
+            temp0 = self.bn0(ctx_ones,f[0])
             temp1 = self.bn1(x,f[1])
-
-            result= self.add1(temp1, result)
-            temp2=self.mult2((self.mult1(x,x)- self.ctx_ones) , 0.7071)
-            temp2 = self.bn2(temp2,f[2])
-
-            result = self.add1(temp2, result)
-            # result = result.bootstrap()
-            return result
+            temp2 = self.bn2(self.mult2((self.mult1(x,x)- ctx_ones) , 0.7071),f[2])
+            return self.add2(temp2, self.add1(temp1, temp0))
