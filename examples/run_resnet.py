@@ -13,6 +13,7 @@ from orion.core.utils import (
 torch.manual_seed(42)
 
 # Initialize the Orion scheme, model, and data
+start=time.time()
 scheme = orion.init_scheme("../configs/resnet.yml")
 trainloader, testloader = get_cifar_datasets(data_dir="../data", batch_size=1)
 net = models.ResNet20()
@@ -42,14 +43,14 @@ net.he()  # Switch to FHE mode
 
 # Run FHE inference
 print("\nStarting FHE inference", flush=True)
-start = time.time()
+# start = time.time()
 out_ctxt = net(vec_ctxt)
-end = time.time()
+
 
 # Get the FHE results and decrypt + decode.
 out_ptxt = out_ctxt.decrypt()
 out_fhe = out_ptxt.decode()
-
+end = time.time()
 # Compare the cleartext and FHE results.
 print()
 print(out_clear)

@@ -7,6 +7,7 @@ sys.path.append("/".join(os.getcwd().split("/")[:-2]))
 sys.path.append("/".join(os.getcwd().split("/")[:-3]))
 import torch.fhe as fhe 
 import orion
+import time
 import orion.models as models
 import torch
 from orion.core.utils import (get_cifar_datasets)
@@ -42,6 +43,7 @@ cryptoContext,openfhe_context = fhe.utils.try_load_context(
 cryptoContext.levelBudget_list=levelBudget_list
 cryptoContext.openfhe_context=openfhe_context
 torch.manual_seed(42)
+start=time.time()
 scheme = orion.init_scheme(os.path.expanduser("~/myorion/orion/configs/easyres.yml"), cryptoContext)
 trainloader, testloader = get_cifar_datasets(data_dir=os.path.expanduser("~/Orion-GPUFHE/data"), batch_size=1)
 data_iter = iter(testloader)
@@ -76,6 +78,8 @@ orion.compile(net)
 net.he()
 output=net(vec_ctxt)
 out_fhe_conv_dec=output.decrypt()[0]
+end=time.time()
+print(f"Time taken for FHE inference: {end - start} seconds")
 out_fhe_conv_dec_flat = out_fhe_conv_dec.flatten()
 
 print("Label Prediction:")
