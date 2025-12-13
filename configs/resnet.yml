@@ -2,7 +2,7 @@ comment: "ResNet Parameter Set"
 
 ckks_params:
   LogN: 16
-  LogQ: [55, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40]
+  LogQ: [55, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40,40, 40, 40, 40, 40]
   LogP: [61, 61, 61]
   LogScale: 40
   H: 192
