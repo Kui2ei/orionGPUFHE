@@ -29,6 +29,18 @@ class TraversalDim:
         slot_dim_count=len(self.slot_dims)
         slots = np.zeros((slot_size,), dtype=np.int64)
         slot_pos = 0
+        rolls = self.rolls 
+        slot_trav_vals = [0] * slot_dim_count
+
+        def apply_roll(idx):
+            idx2 = idx.copy()
+            for (i, j) in rolls:
+                di = self.slot_dims[i]
+                if di.kind == "T":
+                    shift = slot_trav_vals[j]
+                    idx2[di.dim] = (idx2[di.dim] + shift) % shape[di.dim]
+            return idx2
+
         def enum_slot(j, idx, gap_ok):
             nonlocal slot_pos
             if slot_pos >= slot_size:
@@ -37,31 +49,55 @@ class TraversalDim:
                 if slot_pos >= slot_size:
                     return
                 if gap_ok:
-                    val = tensor[tuple(idx)]
+                    if self.have_rolls:
+                        idx_used = apply_roll(idx)
+                    else:
+                        idx_used = idx
+                    val = tensor[tuple(idx_used)]
                     slots[slot_pos] = int(val)
                 else:
                     slots[slot_pos] = 0
                 slot_pos += 1
                 return
-            
+
             d = self.slot_dims[j]
             if d.kind == "T":
                 for t in range(d.extent):
                     if slot_pos >= slot_size:
                         break
                     idx2 = idx.copy()
+
+                    old_tv = slot_trav_vals[j]
+                    slot_trav_vals[j] = t
+
                     idx2[d.dim] = (t * d.stride) % shape[d.dim]
                     enum_slot(j + 1, idx2, gap_ok)
+
+                    slot_trav_vals[j] = old_tv
+
             elif d.kind == "R":
-                for _ in range(d.extent):
+                for r in range(d.extent):
                     if slot_pos >= slot_size:
                         break
+
+                    old_tv = slot_trav_vals[j]
+                    slot_trav_vals[j] = r
+
                     enum_slot(j + 1, idx, gap_ok)
+
+                    slot_trav_vals[j] = old_tv
             else:
                 for g in range(d.extent):
                     if slot_pos >= slot_size:
                         break
+
+                    old_tv = slot_trav_vals[j]
+                    slot_trav_vals[j] = g
+
                     enum_slot(j + 1, idx, gap_ok and (g == 0))
+
+                    slot_trav_vals[j] = old_tv
+
         if self.vector_dims:
             ciphertexts = []
             vector_dim_count = len(self.vector_dims)
@@ -70,6 +106,7 @@ class TraversalDim:
                 nonlocal slots, slot_pos
                 slots = np.zeros((slot_size,), dtype=np.int64)
                 slot_pos = 0
+                slot_trav_vals[:] = [0] * slot_dim_count
                 enum_slot(0, cur_idx.copy(), gap_ok_init)
                 return slots
 
@@ -91,9 +128,11 @@ class TraversalDim:
                 else:
                     for g in range(d.extent):
                         enum_vector(i + 1, cur_idx, gap_ok and (g == 0), ct_id + [g])
+
             enum_vector(0, base_idx.copy(), True, [])
             ciphertexts = np.stack(ciphertexts, axis=0) if len(ciphertexts) > 0 else np.zeros((0, slot_size), dtype=np.int64)
             return ciphertexts
+
         enum_slot(0, base_idx.copy(), True)
         return slots
         
@@ -129,9 +168,13 @@ class TraversalDim:
         """
         解析 layout 字符串，返回 (vector_dims, slot_dims)
         """
-        # Roll不实现
-        layout_clean = re.sub(r"Roll\([^\)]*\)", "", layout).strip()
-
+        rolls = re.findall(r"Roll\(\s*(\d+)\s*,\s*(\d+)\s*\)", layout)
+        self.rolls = [(int(a), int(b)) for a, b in rolls]
+        if self.rolls:
+            self.have_rolls = True
+        else:
+            self.have_rolls = False
+        layout_clean = re.sub(r"Roll\(\s*\d+\s*,\s*\d+\s*\)", "", layout).strip()
         if ";" in layout_clean:
             left, right = layout_clean.split(";", 1)
             vector_dims = self._parse_dims(left)
@@ -153,7 +196,9 @@ tensor= torch.arange(1, 17).reshape(4, 4)
 traversal=['[0:4][1:4]',
            '[R:4][0:4]',
            '[1:4][G:4]',
-           '[1:4];[0:4]']
+           '[1:4];[0:4]',
+           'Roll(0,1)[1:4][0:4]',
+           'Roll(0,1)[0:4][1:4]']
 for layout in traversal:
     print(f"Layout: {layout}")
     dim=TraversalDim(layout)
