@@ -192,18 +192,20 @@ class TraversalDim:
             print(f"  Kind: {dim.kind}, Dim: {dim.dim}, Extent: {dim.extent}, Stride: {dim.stride}")
 
 
-tensor= torch.arange(1, 17).reshape(4, 4)
-traversal=['[0:4][1:4]',
-           '[R:4][0:4]',
-           '[1:4][G:4]',
-           '[1:4];[0:4]',
-           'Roll(0,1)[1:4][0:4]',
-           'Roll(0,1)[0:4][1:4]']
+tensor= torch.arange(1, 33).reshape(4, 8)
+# traversal=['[0:4][1:4]',
+#            '[R:4][0:4]',
+#            '[1:4][G:4]',
+#            '[G:4][1:4]',
+#            '[1:4];[0:4]',
+#            'Roll(0,1)[1:8][0:4]',
+#            'Roll(0,1)[0:8][1:4]']
+traversal=['Roll(0,1)[1:8][0:4]']
+print("Original Tensor:")
+print(tensor)
 for layout in traversal:
     print(f"Layout: {layout}")
     dim=TraversalDim(layout)
-    print("Original Tensor:")
-    print(tensor)
-    slots = dim.simulate_layout(tensor,16)
+    slots = dim.simulate_layout(tensor,32)
     print("After traverse:")
     print(slots)
