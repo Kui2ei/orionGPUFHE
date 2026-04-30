@@ -1,7 +1,35 @@
 import warnings
 warnings.filterwarnings("ignore")
 import sys, os
-sys.path.insert(0, os.path.expanduser("~/PNP/GPU-FHE"))
+
+
+class _FilteredStream:
+    def __init__(self, stream, suppress_substrings):
+        self._stream = stream
+        self._suppress = suppress_substrings
+
+    def write(self, data):
+        if any(s in data for s in self._suppress):
+            for s in self._suppress:
+                data = data.replace(s, "")
+            if data == "":
+                return 0
+        return self._stream.write(data)
+
+    def flush(self):
+        return self._stream.flush()
+
+    def isatty(self):
+        return self._stream.isatty()
+
+    def __getattr__(self, name):
+        return getattr(self._stream, name)
+
+
+_SUPPRESS_LOGS = ["AVX512 not enabled!\n", "AVX512 not enabled!"]
+sys.stdout = _FilteredStream(sys.stdout, _SUPPRESS_LOGS)
+sys.stderr = _FilteredStream(sys.stderr, _SUPPRESS_LOGS)
+sys.path.insert(0, os.path.expanduser("~/PRNG_COMPARE/PNP/GPU-FHE"))
 sys.path.append("/".join(os.getcwd().split("/")[:-1]))
 sys.path.append("/".join(os.getcwd().split("/")[:-2]))
 sys.path.append("/".join(os.getcwd().split("/")[:-3]))
@@ -19,6 +47,10 @@ dnum = 1
 dcrtBits = 59
 firstMod = 60
 levelBudget_list = [[5,5]]
+no_bs = os.getenv("NO_BS", "0") == "1"
+if no_bs:
+    logBsSlots_list = [0]
+    levelBudget_list = [[0, 0]]
 rescaleTech = "FLEXIBLEAUTO"  # "FLEXIBLEAUTO"  "FIXEDMANUAL"  "FIXEDAUTO"
 path = os.environ["DATA_DIR"]
 secretKeyDist = "SPARSE_TERNARY"  # "SPARSE_TERNARY"  "UNIFORM_TERNARY"
@@ -44,10 +76,10 @@ cryptoContext.levelBudget_list=levelBudget_list
 cryptoContext.openfhe_context=openfhe_context
 torch.manual_seed(42)
 start=time.time()
-scheme = orion.init_scheme(os.path.expanduser("~/myorion/orion/configs/easyres.yml"), cryptoContext)
+scheme = orion.init_scheme(os.path.expanduser("~/PRNG_COMPARE/PNP/Orion-GPUFHE/configs/easyres.yml"), cryptoContext)
 trainloader, testloader = get_cifar_datasets(data_dir=os.path.expanduser("~/Orion-GPUFHE/data"), batch_size=1)
 data_iter = iter(testloader)
-WEIGHTS_PATH = os.path.expanduser("~/myorion/orion/examples/resnet20_cifar10_weights.pth")
+WEIGHTS_PATH = os.path.expanduser("~/PRNG_COMPARE/PNP/Orion-GPUFHE/examples/resnet20_cifar10_weights.pth")
 net = models.myResNet20()
 print(f"Loading trained weights from: {WEIGHTS_PATH}")
 state_dict = torch.load(WEIGHTS_PATH, map_location=torch.device('cpu'))

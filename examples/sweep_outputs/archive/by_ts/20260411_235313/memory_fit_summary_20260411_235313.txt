@@ -1,0 +1,6 @@
+ok_rows=35
+paired_points=0
+paired_points_note=same(logN,dnum,b,lb_sum,L,K), only ENCODE_BS_FFT differs
+nonfft_coef=[-6.162982810631412, 7.001462593759814, 1.1842205932511711, 20.14282577294146]
+nonfft_mae_mb=16.550213
+nonfft_max_abs_err_mb=46.825822

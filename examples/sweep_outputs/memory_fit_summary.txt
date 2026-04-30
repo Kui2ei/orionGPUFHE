@@ -1,0 +1,8 @@
+ok_rows=18
+paired_points=6
+fft_extra_cpu_coef=[732.184887897869, 0.0, 755.0051420243627]
+fft_extra_cpu_mae_mb=71.921679
+fft_extra_cpu_max_abs_err_mb=108.494684
+nonfft_cpu_coef=[-15.701876417233546, 2.4270336013193194, 2.337002164502165, 17.64204390847248]
+nonfft_cpu_mae_mb=1.584302
+nonfft_cpu_max_abs_err_mb=2.331411

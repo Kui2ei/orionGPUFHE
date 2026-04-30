@@ -1,0 +1,2 @@
+case_id,status,exit_code,runtime_s,log_path,logN,dnum,log_bs_slots,level_budget_left,level_budget_right,encode_bs_fft,no_bs,auto_load_keys,rot_list_limit,failure_reason,failure_signature
+case_002,failed,1,176.845,/home/bfz/PRNG_COMPARE/PNP/Orion-GPUFHE/examples/sweep_outputs/20260427_114146_case_002.log,16,1,15,5,5,1,0,1,20,cuda_oom,CUDA out of memory

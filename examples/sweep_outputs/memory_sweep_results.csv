@@ -1,0 +1,6 @@
+case_id,return_code,elapsed_s,log_path,DEVICE,NO_BS,ENCODE_BS_FFT,LOGN,DNUM,LOG_BS_SLOTS,LEVEL_BUDGET_LEFT,LEVEL_BUDGET_RIGHT,ROT_LIST_LIMIT,delta_alloc_mb,delta_reserved_mb,encode_cache_cuda_mb,encode_cache_cpu_mb,total_known_cuda_mb,total_known_cpu_mb,rotation_keys_cuda_mb,rotation_keys_cpu_mb,workspace_outputs_cuda_mb,workspace_outputs_cpu_mb,keyswitch_mult_cuda_mb,keyswitch_mult_cpu_mb,ntt_tables_cuda_mb,ntt_tables_cpu_mb,L,K
+n16_d2_b12_e0_lb44_r60_nobs0,0,19.355,/home/bfz/PRNG_COMPARE/PNP/Orion-GPUFHE/examples/sweep_outputs/logs/n16_d2_b12_e0_lb44_r60_nobs0.log,cpu,0,0,16,2,12,4,4,60,,,0.00,23.38,0.00,13203.69,0.00,12576.75,0.00,399.00,0.00,102.00,0.00,102.00,34,17
+examples/sweep_outputs/logs/n14_d1_b13_e1_lb55_r30_nobs0.log,0,1,14,1,13,5,5,30,,,,,,,,,,
+n14_d1_b13_e1_lb55_r60_nobs0,1,10.053,/home/bfz/PRNG_COMPARE/PNP/Orion-GPUFHE/examples/sweep_outputs/logs/n14_d1_b13_e1_lb55_r60_nobs0.log,0,1,14,1,13,5,5,60,,,,,,,,,,
+n14_d1_b14_e0_lb33_r30_nobs0,-6,10.152,/home/bfz/PRNG_COMPARE/PNP/Orion-GPUFHE/examples/sweep_outputs/logs/n14_d1_b14_e0_lb33_r30_nobs0.log,0,0,14,1,14,3,3,30,,,,,,,,,,
+n14_d1_b14_e0_lb33_r60_nobs0,-6,10.540,/home/bfz/PRNG_COMPARE/PNP/Orion-GPUFHE/examples/sweep_outputs/logs/n14_d1_b14_e0_lb33_r60_nobs0.log,0,0,14,1,14,3,3,60,,,,,,,,,,

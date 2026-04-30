@@ -1,0 +1,9 @@
+ok_rows=24
+paired_points=12
+paired_points_note=same(logN,dnum,b,lb_sum,L,K), only ENCODE_BS_FFT differs
+fft_extra_coef=[930.3824017782332, 74.31493582739972, 1850.981309482858]
+fft_extra_mae_mb=39.337475
+fft_extra_max_abs_err_mb=84.792849
+nonfft_coef=[-104.84157878707761, 10.974906166592193, 1.7706936486178766, 90.27389186800274]
+nonfft_mae_mb=9.192316
+nonfft_max_abs_err_mb=23.034764

@@ -232,9 +232,9 @@ def diagonalize(
     matrix_height, matrix_width = matrix.shape
     num_block_rows = math.ceil(matrix_height / num_slots)
     num_block_cols = math.ceil(matrix_width / num_slots)
-    print(f"├── embed method: {embed_method}")
-    print(f"├── original matrix shape: {matrix.shape}")
-    print(f"├── # blocks (rows, cols) = {(num_block_rows, num_block_cols)}")
+    # print(f"├── embed method: {embed_method}")
+    # print(f"├── original matrix shape: {matrix.shape}")
+    # print(f"├── # blocks (rows, cols) = {(num_block_rows, num_block_cols)}")
 
     if num_block_rows == 1 and embed_method == "hybrid" and not is_last_layer:
         block_height = 2 ** math.ceil(math.log2(matrix_height))
@@ -246,8 +246,8 @@ def diagonalize(
     # Inflate dimensions of the sparse matrix
     matrix.resize(num_block_rows * block_height, num_block_cols * num_slots)
 
-    print(f"├── resized matrix shape: {matrix.shape}")
-    print(f"├── # output rotations: {output_rotations}")
+    # print(f"├── resized matrix shape: {matrix.shape}")
+    # print(f"├── # output rotations: {output_rotations}")
 
     # Prepare indices for diagonal extraction 
     row_idx = torch.arange(block_height).repeat(num_slots // block_height)
@@ -294,8 +294,8 @@ def diagonalize(
 
     progress_bar.close()
     elapsed_time = time.time() - start_time
-    print(f"├── time to pack (s): {elapsed_time:.2f}")
-    print(f"├── # diagonals = {total_diagonals}")
+    # print(f"├── time to pack (s): {elapsed_time:.2f}")
+    # print(f"├── # diagonals = {total_diagonals}")
 
     return diagonals_by_block, output_rotations
 

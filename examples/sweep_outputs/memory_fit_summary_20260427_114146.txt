@@ -1,0 +1,3 @@
+ok_rows=6
+paired_points=0
+paired_points_note=same(logN,dnum,b,lb_sum,L,K), only ENCODE_BS_FFT differs

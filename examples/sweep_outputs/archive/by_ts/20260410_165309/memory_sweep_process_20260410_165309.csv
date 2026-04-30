@@ -1,0 +1,2 @@
+case_id,start_time,end_time,runtime_s,status,exit_code,log_path,cmd
+case_001,2026-04-10T16:53:09.197188,2026-04-10T16:54:06.952972,57.756,ok,0,/home/bfz/PRNG_COMPARE/PNP/Orion-GPUFHE/examples/sweep_outputs/20260410_165309_case_001.log,python3 /home/bfz/PRNG_COMPARE/PNP/Orion-GPUFHE/examples/easyresnet_cuda.py

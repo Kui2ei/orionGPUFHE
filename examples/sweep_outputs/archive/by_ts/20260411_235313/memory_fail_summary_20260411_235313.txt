@@ -1,0 +1,5 @@
+total_cases=128
+ok_cases=35
+failed_cases=93
+reason[timeout]=46
+reason[unknown]=47

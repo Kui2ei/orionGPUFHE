@@ -1,0 +1,2 @@
+case_id,logN,dnum,b,enc,lb_sum,L,K,S,N,encode_cache_cuda_mb
+case_001,16,1,15,1,10,36,36,72,65536,4656.01

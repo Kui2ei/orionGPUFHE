@@ -1,0 +1,6 @@
+all_rows=160
+cuda_bs_ok_rows=35
+paired_points=9
+fft_extra_coef=[1011.5204889176824, 223.79409816112906, 1640.4233604897552]
+fft_extra_mae_mb=141.362463
+fft_extra_max_abs_err_mb=378.797866

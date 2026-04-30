@@ -1,0 +1,6 @@
+case_id,return_code,elapsed_s,log_path,DEVICE,NO_BS,ENCODE_BS_FFT,LOGN,DNUM,LOG_BS_SLOTS,LEVEL_BUDGET_LEFT,LEVEL_BUDGET_RIGHT,ROT_LIST_LIMIT
+n16_d2_b12_e0_lb44_r60_nobs0,0,19.355,/home/bfz/PRNG_COMPARE/PNP/Orion-GPUFHE/examples/sweep_outputs/logs/n16_d2_b12_e0_lb44_r60_nobs0.log,cpu,0,0,16,2,12,4,4,60
+1_b13_e1_lb55_r30_nobs0,1,15.144,/home/bfz/PRNG_COMPARE/PNP/Orion-GPUFHE/examples/sweep_outputs/logs/n14_d1_b13_e1_lb55_r30_nobs0.log,0,1,14,1,13,5,5,30
+n14_d1_b13_e1_lb55_r60_nobs0,1,10.053,/home/bfz/PRNG_COMPARE/PNP/Orion-GPUFHE/examples/sweep_outputs/logs/n14_d1_b13_e1_lb55_r60_nobs0.log,0,1,14,1,13,5,5,60
+n14_d1_b14_e0_lb33_r30_nobs0,-6,10.152,/home/bfz/PRNG_COMPARE/PNP/Orion-GPUFHE/examples/sweep_outputs/logs/n14_d1_b14_e0_lb33_r30_nobs0.log,0,0,14,1,14,3,3,30
+n14_d1_b14_e0_lb33_r60_nobs0,-6,10.540,/home/bfz/PRNG_COMPARE/PNP/Orion-GPUFHE/examples/sweep_outputs/logs/n14_d1_b14_e0_lb33_r60_nobs0.log,0,0,14,1,14,3,3,60

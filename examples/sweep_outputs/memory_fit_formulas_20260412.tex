@@ -1,0 +1,124 @@
+% GPU-FHE memory fitting formulas in unified notation (generated on 2026-04-12)
+% Units: MB unless stated otherwise.
+
+Unified Definitions
+$$
+\ell := \mathrm{logN},\quad
+N := 2^{\ell},\quad
+S := L+K,\quad
+d := \mathrm{dnum},\quad
+b := \mathrm{log\_bs\_slots},\quad
+b_L := \mathrm{level\_budget\_left},\quad
+b_R := \mathrm{level\_budget\_right},\quad
+B := b_L+b_R,\quad
+e := \mathbf{1}\{\mathrm{ENCODE\_BS\_FFT}=1\},\quad
+a := \mathbf{1}\{\mathrm{AUTO\_LOAD\_KEYS}=1\}.
+$$
+
+$$
+M \approx M_{\mathrm{base}} + a\!\left(M_{\mathrm{rotkeys}}+M_{\mathrm{precompute}}\right) + M_{\mathrm{encode}}.
+$$
+
+1) Base
+
+1.1 Generic (without fitted coefficients)
+$$
+M_{\mathrm{base}} = M_{\mathrm{workspace}} + M_{\mathrm{multswk}} + M_{\mathrm{ntt}} + M_{\mathrm{modup/down}} + M_{\mathrm{common}}.
+$$
+
+$$
+M_{\mathrm{multswk}} = \frac{2\,d\,S\,N\,8}{2^{20}},
+\qquad
+M_{\mathrm{ntt}} = \frac{4\,S\,N\,8}{2^{20}}.
+$$
+
+1.2 Instantiated fit (with fitted coefficients)
+$$
+M_{\mathrm{base}}
+= -6.8792
++ 59.2528\left(\frac{N S d}{2^{20}}\right)
++ 65.4612\left(\frac{N S}{2^{20}}\right)
++ 249.4121\left(\frac{N}{2^{20}}\right)
++ 0.1166\,b
++ 0.5572\,B.
+$$
+
+2) Rotkey
+
+2.1 Generic (without fitted coefficients)
+$$
+M_{\mathrm{rotkeys}} = \frac{1}{2^{20}}\sum_{k\in\mathcal{R}} 2\,\beta_k\,(\mathrm{limb}_k+K)\,N\,8,
+\qquad
+M_{\mathrm{precompute}} = \frac{|\mathcal{R}|\,N\,4}{2^{20}}.
+$$
+
+$$
+M_{\mathrm{rotkey,total}} := a\left(M_{\mathrm{rotkeys}}+M_{\mathrm{precompute}}\right).
+$$
+
+Uniform approximation ($\beta_k\approx d$, $\mathrm{limb}_k\approx L$):
+$$
+M_{\mathrm{rotkey,total}}
+\approx
+a\left[
+\frac{|\mathcal{R}|\,2dSN\,8}{2^{20}} + \frac{|\mathcal{R}|\,N\,4}{2^{20}}
+\right].
+$$
+
+2.2 Instantiated fit (with fitted coefficients)
+$$
+T_{\mathrm{rot}} := \frac{a\,|\mathcal{R}|\,d\,S\,N\,16}{2^{20}},
+\qquad
+T_{\mathrm{pre}} := \frac{a\,|\mathcal{R}|\,N\,4}{2^{20}}.
+$$
+
+$$
+M_{\mathrm{rotkey,total}} = 0.00019 + 1.00000\,T_{\mathrm{rot}} + 0.99999\,T_{\mathrm{pre}}.
+$$
+
+3) Encode
+
+3.1 Generic (without fitted coefficients)
+$$
+M_{\mathrm{bsfft}}
+\approx
+e\cdot\frac{N S}{2^{20}}
+\left(c_0 + c_1(b-14) + c_2\left(\frac{10}{B}-1\right)\right).
+$$
+
+$$
+M_{\mathrm{encode}} \approx M_{\mathrm{encode,nonfft}} + M_{\mathrm{bsfft}}.
+$$
+
+$$
+M_{\mathrm{encode,nonfft}}
+\approx
+p_0 + p_1\frac{N S}{2^{20}} + p_2\frac{2^b}{1024} + p_3\frac{10}{B}.
+$$
+
+3.2 Instantiated fit (with fitted coefficients, paired design)
+$$
+\left[a_0,a_1,a_2,a_3\right]
+=
+\left[-104.8415787871,\;10.9749061666,\;1.7706936486,\;90.2738918680\right],
+$$
+
+$$
+\left[c_1,c_2,c_3\right]
+=
+\left[930.3824017782,\;74.3149358274,\;1850.9813094829\right],
+\qquad
+X := \frac{N S}{2^{20}}.
+$$
+
+$$
+M_{\mathrm{encode,nonfft}} = a_0 + a_1 X + a_2\left(\frac{2^b}{1024}\right) + a_3\left(\frac{10}{B}\right).
+$$
+
+$$
+\Delta M_{\mathrm{fft}} = c_1 X + c_2 X(b-14) + c_3 X\left(\frac{10}{B}-1\right).
+$$
+
+$$
+M_{\mathrm{encode}} = M_{\mathrm{encode,nonfft}} + e\,\Delta M_{\mathrm{fft}}.
+$$

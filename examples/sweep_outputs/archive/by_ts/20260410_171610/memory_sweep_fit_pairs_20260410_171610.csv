@@ -1,0 +1,10 @@
+logN,dnum,b,level_budget_left,level_budget_right,lb_sum,rot_list_limit,auto_load_keys,L,K,S,N,encode_cache_e1_mb,encode_cache_e0_mb,fft_extra_mb,case_id_e1,case_id_e0,source_e1,source_e0
+15,2,13,3,3,6,30,0,32,16,48,32768,2846.51,73.01,2773.5,case_002,case_010,memory_sweep_summary_20260410_170152.csv,memory_sweep_summary_20260410_170943.csv
+15,2,13,4,4,8,30,0,34,17,51,32768,2039.51,50.51,1989.0,case_004,case_011,memory_sweep_summary_20260410_170152.csv,memory_sweep_summary_20260410_170943.csv
+15,2,13,5,5,10,30,0,36,18,54,32768,1400.51,34.01,1366.5,case_006,case_012,memory_sweep_summary_20260410_170152.csv,memory_sweep_summary_20260410_170943.csv
+14,1,12,3,3,6,30,0,32,32,64,16384,1303.01,24.26,1278.75,case_002,case_002,memory_sweep_summary_20260410_170641.csv,memory_sweep_summary_20260410_170845.csv
+15,1,13,3,3,6,30,0,32,32,64,32768,3974.51,73.01,3901.5,case_001,case_001,memory_sweep_summary_20260410_171335.csv,memory_sweep_summary_20260410_170943.csv
+15,1,13,5,5,10,30,0,36,36,72,32768,1967.51,34.01,1933.5,case_002,case_003,memory_sweep_summary_20260410_171335.csv,memory_sweep_summary_20260410_170943.csv
+15,1,14,3,3,6,30,0,32,32,64,32768,4414.51,81.01,4333.5,case_003,case_004,memory_sweep_summary_20260410_171335.csv,memory_sweep_summary_20260410_170943.csv
+15,1,14,5,5,10,30,0,36,36,72,32768,2087.51,36.01,2051.5,case_004,case_006,memory_sweep_summary_20260410_171335.csv,memory_sweep_summary_20260410_170943.csv
+15,2,14,3,3,6,30,0,32,16,48,32768,3158.51,81.01,3077.5,case_009,case_013,memory_sweep_summary_20260410_171335.csv,memory_sweep_summary_20260410_170943.csv

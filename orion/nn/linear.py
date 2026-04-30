@@ -74,7 +74,7 @@ class LinearTransform(Module):
 
         out = out+self.on_bias_ptxt
         return out
-
+# 这段“转一次加一次”不是多余，而是 hybrid packing 带来的必要解码/归并步骤，用较便宜的 rotate+add 换取整体更少的重操作。
 
 class Linear(LinearTransform):    
     def __init__(

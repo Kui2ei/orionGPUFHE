@@ -1,0 +1,7 @@
+total_cases=7
+ok_cases=6
+failed_cases=1
+reason[cuda_oom]=1
+
+# failed_examples
+case_002: reason=cuda_oom sig=CUDA out of memory log=/home/bfz/PRNG_COMPARE/PNP/Orion-GPUFHE/examples/sweep_outputs/20260427_114146_case_002.log

@@ -1,0 +1,3 @@
+encode_bs_fft,cases,avg_load_delta_alloc_mb,avg_ctx_encode_cache_cuda_mb,avg_load_elapsed_s
+0,24,432.76,60.8,81.88
+1,42,6196.76,3162.46,70.41

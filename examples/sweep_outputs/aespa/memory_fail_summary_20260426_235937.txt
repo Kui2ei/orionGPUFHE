@@ -1,0 +1,5 @@
+total_cases=48
+ok_cases=48
+failed_cases=0
+
+# failed_examples

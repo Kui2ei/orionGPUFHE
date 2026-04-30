@@ -3,6 +3,10 @@
 *.DS_Store
 *data/
 
+# Generated sweep contexts can be very large and are not suitable for Git.
+examples/sweep_outputs/tmp_context_data_*/
+examples/sweep_outputs/**/*.pkl
+
 # Byte-compiled / optimized / DLL files
 *__pycache__/
 *.py[cod]

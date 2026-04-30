@@ -2,6 +2,7 @@ import torch.fhe as fhe
 from torch.fhe.client.encrypt import _encrypt
 import numpy as np
 import torch
+import os
 class EasyFHEBackend:
     def __init__(self, scheme, params,crypto_context):
         self.scheme = scheme
@@ -302,6 +303,8 @@ class EasyFHEBackend:
         rotA=self.get_bsgs_diagonals(A, bStep, gStep,slots)
         rotA = {k: v for k, v in rotA.items() if any(x != 0.0 for x in v)}
         keylist=list(rotA.keys())
+        if os.getenv("EASYFHE_DEBUG_BSGS_KEYS", "0") == "1":
+            print(keylist)
         encoded_A = {key: fhe.encode(value, "name", cryptoContext.L-ct.cur_limbs, slots, True, cryptoContext) for key, value in rotA.items()}
         zeros=[0]*slots
         ezero=fhe.encode(zeros, "name", cryptoContext.L-ct.cur_limbs, slots, True, cryptoContext)
@@ -377,12 +380,12 @@ class EasyFHEBackend:
 
     def RemovePlaintextDiagonals(self, transform_id):
         return self
-    
+
     def NewKeyGenerator(self):
         return self
-    
+
     def DeleteBootstrappers(self):
-        return self 
-    
+        return self
+
     def DeleteScheme(self):
-        return self 
+        return self

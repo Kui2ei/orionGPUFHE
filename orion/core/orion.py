@@ -259,11 +259,11 @@ class Scheme:
                 break
 
         # Now we can generate the diagonals 
-        print("\n{3} Generating matrix diagonals...", flush=True)
+        # print("\n{3} Generating matrix diagonals...", flush=True)
         for node in topo_sort:
             module = network_dag.nodes[node]["module"]
             if isinstance(module, LinearTransform):
-                print(f"\nPacking {node}:")
+                # print(f"\nPacking {node}:")
                 module.generate_diagonals(last=(node == last_linear))
 
         #------------------------------#
